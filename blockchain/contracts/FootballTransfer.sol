@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
+import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+
 /**
  * @title FootballTransfer
  * @dev Smart contract za upravljanje transferima fudbalera sa automatskim plaćanjima
  */
-contract FootballTransfer {
+contract FootballTransfer is ReentrancyGuard  {
     
     // Struktura transfera
     struct Transfer {
@@ -144,6 +146,7 @@ contract FootballTransfer {
     function executeTransfer(uint256 _transferId) 
         public 
         payable
+        nonReentrant
         onlyBuyingClub(_transferId)
         notCompleted(_transferId)
     {

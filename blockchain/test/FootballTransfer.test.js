@@ -11,7 +11,7 @@ describe("FootballTransfer Contract", function () {
 
     // Deploy contract
     const FootballTransfer = await ethers.getContractFactory(
-      "FootballTransfer"
+      "FootballTransfer",
     );
     footballTransfer = await FootballTransfer.deploy();
     await footballTransfer.waitForDeployment();
@@ -30,7 +30,7 @@ describe("FootballTransfer Contract", function () {
         transferFee,
         10, // 10% provizija agenta
         15, // 15% bonus igrača
-        20 // 20% od naredne prodaje
+        20, // 20% od naredne prodaje
       );
 
       const transferCount = await footballTransfer.transferCount();
@@ -54,8 +54,8 @@ describe("FootballTransfer Contract", function () {
           transferFee,
           25, // 25% - previše!
           10,
-          20
-        )
+          20,
+        ),
       ).to.be.revertedWith("Provizija agenta ne moze biti veca od 20%");
     });
 
@@ -70,9 +70,59 @@ describe("FootballTransfer Contract", function () {
           0, // Nula!
           10,
           10,
-          20
-        )
+          20,
+        ),
       ).to.be.revertedWith("Transferna naknada mora biti veca od 0");
+    });
+
+    it("Treba odbiti transfer sa visokim bonusom igrača", async function () {
+      await expect(
+        footballTransfer.createTransfer(
+          sellingClub.address,
+          buyingClub.address,
+          player.address,
+          agent.address,
+          "Test Player",
+          ethers.parseEther("50"),
+          10,
+          35,
+          20,
+        ),
+      ).to.be.revertedWith("Bonus igraca ne moze biti veci od 30%");
+    });
+
+    it("Treba odbiti transfer sa visokim sell-on procentom", async function () {
+      await expect(
+        footballTransfer.createTransfer(
+          sellingClub.address,
+          buyingClub.address,
+          player.address,
+          agent.address,
+          "Test Player",
+          ethers.parseEther("50"),
+          10,
+          15,
+          55,
+        ),
+      ).to.be.revertedWith(
+        "Procenat od naredne prodaje ne moze biti veci od 50%",
+      );
+    });
+
+    it("Treba odbiti transfer sa nultom adresom učesnika", async function () {
+      await expect(
+        footballTransfer.createTransfer(
+          ethers.ZeroAddress,
+          buyingClub.address,
+          player.address,
+          agent.address,
+          "Test Player",
+          ethers.parseEther("50"),
+          10,
+          15,
+          20,
+        ),
+      ).to.be.revertedWith("Nevalidna adresa prodavca");
     });
   });
 
@@ -91,7 +141,7 @@ describe("FootballTransfer Contract", function () {
         transferFee,
         10, // 10% agent
         20, // 20% player
-        15 // 15% sell-on
+        15, // 15% sell-on
       );
 
       transferId = 1;
@@ -100,13 +150,13 @@ describe("FootballTransfer Contract", function () {
     it("Treba uspješno izvršiti transfer i distribuirati sredstva", async function () {
       // Provjeri balanse prije transfera
       const sellingClubBalanceBefore = await ethers.provider.getBalance(
-        sellingClub.address
+        sellingClub.address,
       );
       const agentBalanceBefore = await ethers.provider.getBalance(
-        agent.address
+        agent.address,
       );
       const playerBalanceBefore = await ethers.provider.getBalance(
-        player.address
+        player.address,
       );
 
       // Izvrši transfer od strane kupujućeg kluba
@@ -116,29 +166,29 @@ describe("FootballTransfer Contract", function () {
 
       // Provjeri balanse poslije
       const sellingClubBalanceAfter = await ethers.provider.getBalance(
-        sellingClub.address
+        sellingClub.address,
       );
       const agentBalanceAfter = await ethers.provider.getBalance(agent.address);
       const playerBalanceAfter = await ethers.provider.getBalance(
-        player.address
+        player.address,
       );
 
       // Agent treba dobiti 10% od 100 ETH = 10 ETH
       const expectedAgentAmount = ethers.parseEther("10");
       expect(agentBalanceAfter - agentBalanceBefore).to.equal(
-        expectedAgentAmount
+        expectedAgentAmount,
       );
 
       // Igrač treba dobiti 20% = 20 ETH
       const expectedPlayerAmount = ethers.parseEther("20");
       expect(playerBalanceAfter - playerBalanceBefore).to.equal(
-        expectedPlayerAmount
+        expectedPlayerAmount,
       );
 
       // Klub treba dobiti ostatak: 70 ETH
       const expectedClubAmount = ethers.parseEther("70");
       expect(sellingClubBalanceAfter - sellingClubBalanceBefore).to.equal(
-        expectedClubAmount
+        expectedClubAmount,
       );
 
       // Provjeri da je transfer označen kao završen
@@ -150,7 +200,7 @@ describe("FootballTransfer Contract", function () {
       await expect(
         footballTransfer.connect(sellingClub).executeTransfer(transferId, {
           value: transferFee,
-        })
+        }),
       ).to.be.revertedWith("Samo kupujuci klub moze izvrsiti transfer");
     });
 
@@ -160,8 +210,20 @@ describe("FootballTransfer Contract", function () {
       await expect(
         footballTransfer.connect(buyingClub).executeTransfer(transferId, {
           value: insufficientAmount,
-        })
+        }),
       ).to.be.revertedWith("Nedovoljno sredstava za transfer");
+    });
+
+    it("Treba odbiti dvostruko izvršenje istog transfera", async function () {
+      await footballTransfer.connect(buyingClub).executeTransfer(transferId, {
+        value: transferFee,
+      });
+
+      await expect(
+        footballTransfer.connect(buyingClub).executeTransfer(transferId, {
+          value: transferFee,
+        }),
+      ).to.be.revertedWith("Transfer je vec zavrsen");
     });
   });
 
@@ -178,7 +240,7 @@ describe("FootballTransfer Contract", function () {
         transferFee,
         10,
         15,
-        20
+        20,
       );
 
       const ipfsHash = "QmXyz123..."; // Mock IPFS hash
@@ -202,7 +264,7 @@ describe("FootballTransfer Contract", function () {
         transferFee,
         10, // 10%
         20, // 20%
-        15
+        15,
       );
 
       const [agentAmount, playerAmount, clubAmount] =
@@ -228,7 +290,7 @@ describe("FootballTransfer Contract", function () {
         transferFee1,
         10,
         15,
-        20
+        20,
       );
 
       await footballTransfer.createTransfer(
@@ -240,13 +302,20 @@ describe("FootballTransfer Contract", function () {
         transferFee2,
         8,
         12,
-        18
+        18,
       );
 
       const allTransfers = await footballTransfer.getAllTransfers();
       expect(allTransfers.length).to.equal(2);
       expect(allTransfers[0].playerName).to.equal("Player 1");
       expect(allTransfers[1].playerName).to.equal("Player 2");
+    });
+
+    it("Treba vratiti prazan struct za nepostojeći transferId (poznato ograničenje)", async function () {
+      const transfer = await footballTransfer.getTransfer(999);
+      expect(transfer.playerName).to.equal("");
+      // Napomena: ovo dokumentuje da funkcija NE baca grešku za nevalidan ID,
+      // vec vraca zero-valued struct — poznato ograničenje, v. 5.2.2
     });
   });
 });

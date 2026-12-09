@@ -1,0 +1,31 @@
+# zavisnosti (regenerišu se komandom npm install)
+node_modules/
+
+# environment fajlovi sa tajnim podacima (API ključevi, privatni ključ, MongoDB URI)
+.env
+.env.*
+!.env.example
+
+# Hardhat izlazi kompajlera i alata
+blockchain/artifacts/
+blockchain/cache/
+blockchain/coverage/
+blockchain/coverage.json
+blockchain/typechain/
+blockchain/typechain-types/
+blockchain/gasReporterOutput.json
+
+# frontend build
+frontend/dist/
+
+# radni dokumenti (master rad) - ne pripadaju repozitoriju koda
+*.docx
+*.pdf
+KONAČNA ISPRAVLJENA VERZIJA/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

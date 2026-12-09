@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ethers } from "ethers";
+import toast from "react-hot-toast";
 import walletService from "../services/walletService";
 import "../styles/CreateTransferForm.css";
 
@@ -43,6 +44,8 @@ function CreateTransferForm({ onSuccess }) {
         throw new Error("Invalid agent address");
       }
 
+      const loadingToast = toast.loading("Creating transfer on blockchain...");
+
       // Create transfer on blockchain
       const receipt = await walletService.createTransfer({
         sellingClub: formData.sellingClub,
@@ -56,7 +59,10 @@ function CreateTransferForm({ onSuccess }) {
         sellOnPercentage: parseInt(formData.sellOnPercentage),
       });
 
-      alert("Transfer created successfully! Transaction hash: " + receipt.hash);
+      toast.success("Transfer created successfully!", {
+        id: loadingToast,
+        duration: 5000,
+      });
 
       // Reset form
       setFormData({
@@ -74,7 +80,9 @@ function CreateTransferForm({ onSuccess }) {
       if (onSuccess) onSuccess();
     } catch (error) {
       console.error("Error creating transfer:", error);
-      alert("Failed to create transfer: " + error.message);
+      toast.error("Failed to create transfer. Check console for details.", {
+        duration: 5000,
+      });
     } finally {
       setLoading(false);
     }

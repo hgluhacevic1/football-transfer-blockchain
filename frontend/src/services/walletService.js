@@ -16,25 +16,19 @@ class WalletService {
     }
 
     try {
-      // Request account access
       const accounts = await window.ethereum.request({
         method: "eth_requestAccounts",
       });
 
       this.account = accounts[0];
-
-      // Setup provider and signer
       this.provider = new ethers.BrowserProvider(window.ethereum);
       this.signer = await this.provider.getSigner();
-
-      // Setup contract
       this.contract = new ethers.Contract(
         config.CONTRACT_ADDRESS,
         CONTRACT_ABI,
-        this.signer
+        this.signer,
       );
 
-      // Check if on correct network
       const network = await this.provider.getNetwork();
       if (network.chainId !== BigInt(11155111)) {
         await this.switchToSepolia();
@@ -47,7 +41,6 @@ class WalletService {
     }
   }
 
-  // Switch to Sepolia network
   async switchToSepolia() {
     try {
       await window.ethereum.request({
@@ -55,7 +48,6 @@ class WalletService {
         params: [{ chainId: config.SEPOLIA_CHAIN_ID }],
       });
     } catch (error) {
-      // If network doesn't exist, add it
       if (error.code === 4902) {
         await window.ethereum.request({
           method: "wallet_addEthereumChain",
@@ -79,13 +71,11 @@ class WalletService {
     }
   }
 
-  // Get all transfers
   async getAllTransfers() {
     if (!this.contract) throw new Error("Wallet not connected");
     return await this.contract.getAllTransfers();
   }
 
-  // Create new transfer
   async createTransfer(transferData) {
     if (!this.contract) throw new Error("Wallet not connected");
 
@@ -98,13 +88,46 @@ class WalletService {
       ethers.parseEther(transferData.transferFee.toString()),
       transferData.agentCommission,
       transferData.playerBonus,
-      transferData.sellOnPercentage
+      transferData.sellOnPercentage,
     );
 
     return await tx.wait();
   }
 
-  // Listen for events
+  // 🔥 FIXED: Execute transfer with proper gas limit
+  async executeTransfer(transferId, value) {
+    if (!this.contract) throw new Error("Wallet not connected");
+
+    console.log("💰 Executing transfer with params:", {
+      transferId,
+      value: value.toString(),
+      valueETH: ethers.formatEther(value),
+    });
+
+    try {
+      // 🔥 FIX: Add gas limit for complex transactions
+      const tx = await this.contract.executeTransfer(transferId, {
+        value: value,
+        gasLimit: 500000, // Enough for 3 transfers + logic
+      });
+
+      console.log("📝 Transaction sent:", tx.hash);
+      return await tx.wait();
+    } catch (error) {
+      console.error("❌ Transaction failed:", error);
+
+      // Parse Solidity revert reasons
+      if (error.data) {
+        try {
+          const decodedError = this.contract.interface.parseError(error.data);
+          console.error("Contract revert reason:", decodedError);
+        } catch {}
+      }
+
+      throw error;
+    }
+  }
+
   onTransferCreated(callback) {
     if (!this.contract) return;
 
@@ -118,11 +141,28 @@ class WalletService {
           playerName,
           transferFee: ethers.formatEther(transferFee),
         });
-      }
+      },
     );
   }
 
-  // Disconnect
+  // 🔥 NEW: Listen to TransferCompleted events
+  onTransferCompleted(callback) {
+    if (!this.contract) return;
+
+    this.contract.on(
+      "TransferCompleted",
+      (transferId, totalPaid, clubReceived, agentReceived, playerReceived) => {
+        callback({
+          transferId: Number(transferId),
+          totalPaid: ethers.formatEther(totalPaid),
+          clubReceived: ethers.formatEther(clubReceived),
+          agentReceived: ethers.formatEther(agentReceived),
+          playerReceived: ethers.formatEther(playerReceived),
+        });
+      },
+    );
+  }
+
   disconnect() {
     this.provider = null;
     this.signer = null;

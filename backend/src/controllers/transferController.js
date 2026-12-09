@@ -41,14 +41,32 @@ exports.getAllTransfers = async (req, res) => {
 exports.getTransferById = async (req, res) => {
   try {
     const { id } = req.params;
-    const transfer = await contract.getTransfer(id);
+
+    // Get all transfers and find the one we need
+    const allTransfers = await contract.getAllTransfers();
+    const transfer = allTransfers.find(
+      (t) => Number(t.transferId) === Number(id),
+    );
+
+    if (!transfer) {
+      return res.status(404).json({
+        success: false,
+        error: "Transfer not found",
+      });
+    }
 
     const formattedTransfer = {
+      transferId: Number(transfer.transferId),
       sellingClub: transfer.sellingClub,
       buyingClub: transfer.buyingClub,
       player: transfer.player,
+      agent: transfer.agent,
       playerName: transfer.playerName,
       transferFee: ethers.formatEther(transfer.transferFee),
+      agentCommission: Number(transfer.agentCommission),
+      playerBonus: Number(transfer.playerBonus),
+      sellOnPercentage: Number(transfer.sellOnPercentage),
+      timestamp: new Date(Number(transfer.timestamp) * 1000),
       isCompleted: transfer.isCompleted,
       ipfsHash: transfer.ipfsHash,
     };
@@ -123,7 +141,7 @@ exports.syncTransfers = async (req, res) => {
           transactionHash: "0x0", // Placeholder
           blockNumber: 0, // Placeholder
         },
-        { upsert: true, new: true }
+        { upsert: true, new: true },
       );
     }
 
