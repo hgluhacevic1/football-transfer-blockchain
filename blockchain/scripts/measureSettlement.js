@@ -7,8 +7,8 @@
 // i populaciona (n) standardna devijacija.
 //
 // Pokretanje (iz foldera blockchain/):
-//   1. u blockchain/.env postaviti ALCHEMY_API_KEY, PRIVATE_KEY i
-//      CONTRACT_ADDRESS_FOR_MEASUREMENT (vidjeti .env.example)
+//   1. u blockchain/.env postaviti PRIVATE_KEY testnog naloga sa Sepolia ETH-om
+//      (ALCHEMY_API_KEY i CONTRACT_ADDRESS_FOR_MEASUREMENT su opcionalni)
 //   2. npx hardhat run scripts/measureSettlement.js --network sepolia
 //
 // Napomena: koristi tvoj PRIVATE_KEY iz blockchain/.env (isti nalog koji
@@ -52,19 +52,24 @@ const EXPLORER = "https://sepolia.etherscan.io/tx/";
 
 async function main() {
   const [signer] = await hre.ethers.getSigners();
+  if (!signer) {
+    console.error(
+      "GREŠKA: mjerenje šalje stvarne transakcije na Sepolia mrežu, pa traži nalog sa testnim ETH-om.
+" +
+      "Postavi PRIVATE_KEY (testni nalog) u blockchain/.env - vidjeti .env.example.
+" +
+      "Već izvršena mjerenja (15 transakcija) mogu se provjeriti bez ikakvog naloga preko linkova u Prilogu A rada."
+    );
+    process.exit(1);
+  }
   console.log("Koristim nalog:", signer.address);
 
   const balance = await hre.ethers.provider.getBalance(signer.address);
   console.log("Trenutni balans:", hre.ethers.formatEther(balance), "ETH\n");
 
-  const contractAddress = process.env.CONTRACT_ADDRESS_FOR_MEASUREMENT;
-  if (!contractAddress) {
-    console.error(
-      "GREŠKA: postavi CONTRACT_ADDRESS_FOR_MEASUREMENT u blockchain/.env " +
-      "na adresu deployovanog FootballTransfer kontrakta prije pokretanja."
-    );
-    process.exit(1);
-  }
+  // podrazumijevano: ugovor deployan na Sepolia mreži (v1.0-sepolia)
+  const contractAddress =
+    process.env.CONTRACT_ADDRESS_FOR_MEASUREMENT || "0x69f5a9858D258567a47Bbbd9eD41818b93970D6c";
 
   const FootballTransfer = await hre.ethers.getContractFactory("FootballTransfer");
   const contract = FootballTransfer.attach(contractAddress);

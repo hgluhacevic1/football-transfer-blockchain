@@ -241,110 +241,84 @@ Schema čuva sve polje transfera + `transactionHash`, `blockNumber`, i auto `cre
 
 ---
 
-### 1. Clone projekta
+### 1. Kloniranje projekta
 
 ```bash
-git clone <repository-url>
-cd project-root
+git clone https://github.com/hgluhacevic1/football-transfer-blockchain.git
+cd football-transfer-blockchain
 ```
+
+> Nije potrebna nikakva konfiguracija niti API ključevi: bez `.env` fajlova sistem koristi javni Sepolia RPC endpoint (`https://ethereum-sepolia-rpc.publicnode.com`) i adresu ugovora `0x69f5a9858D258567a47Bbbd9eD41818b93970D6c`.
 
 ---
 
-### 2. Blockchain Setup
+### 2. Blockchain (testovi i gas potrošnja)
 
 ```bash
 cd blockchain
 npm install
+npx hardhat test                  # 14 testova na lokalnoj Hardhat mreži
+REPORT_GAS=true npx hardhat test  # ispis gas potrošnje (PowerShell: $env:REPORT_GAS="true"; npx hardhat test)
 ```
 
-Kreasi `.env` fajl:
-
-```env
-PRIVATE_KEY=your_metamask_private_key
-ALCHEMY_API_KEY=your_alchemy_api_key
-```
-
-**Run testi:**
-
-```bash
-npx hardhat test
-```
-
-**Deploy na lokalni network:**
+**Deploy na lokalnu mrežu:**
 
 ```bash
 npx hardhat run scripts/deploy.js
 ```
 
-**Deploy na Sepolia:**
+**Deploy na Sepolia / ponovno mjerenje vremena potvrde** (šalju stvarne transakcije, pa traže vlastiti testni nalog sa Sepolia ETH-om – u `blockchain/.env` upisati samo `PRIVATE_KEY`, vidjeti `.env.example`):
 
 ```bash
 npx hardhat run scripts/deploy.js --network sepolia
+npx hardhat run scripts/measureSettlement.js --network sepolia
 ```
 
 ---
 
-### 3. Backend Setup
+### 3. Backend
 
 ```bash
 cd backend
 npm install
+npm start         # http://localhost:5000/api/transfers
 ```
 
-Kreasi `.env` fajl:
-
-```env
-MONGODB_URI=mongodb://localhost:27017/football-transfers
-SEPOLIA_RPC_URL=https://eth-sepolia.g.alchemy.com/v2/YOUR_KEY
-CONTRACT_ADDRESS=0x69f5a9858D258567a47Bbbd9eD41818b93970D6c
-PORT=5000
-```
-
-**Pokretanje:**
-
-```bash
-npm run dev       # development (nodemon)
-npm start         # production
-```
+Transferi se čitaju direktno sa Sepolia mreže. MongoDB je opcionalan (potreban samo za `/api/transfers/sync`).
 
 ---
 
-### 4. Frontend Setup
+### 4. Frontend
 
 ```bash
 cd frontend
 npm install
-```
-
-**Pokretanje:**
-
-```bash
-npm run dev       # development server (Vite HMR)
+npm run dev       # http://localhost:5173
 npm run build     # production build
-npm run preview   # preview production build
 ```
-
-Frontend se pokretanje na `http://localhost:5173` po default-u.
 
 ---
 
-## 🔐 Environment Variables
+## 🔐 Opcionalne environment varijable
+
+Nijedna varijabla nije obavezna za pokretanje; služe samo za zamjenu podrazumijevanih vrijednosti.
 
 ### blockchain/.env
 
-| Variable          | Opis                               |
-| ----------------- | ---------------------------------- |
-| `PRIVATE_KEY`     | MetaMask private key za deployment |
-| `ALCHEMY_API_KEY` | Alchemy API key za Sepolia RPC     |
+| Varijabla | Opis | Podrazumijevano |
+| --- | --- | --- |
+| `PRIVATE_KEY` | privatni ključ testnog naloga – samo za deploy i mjerenje na Sepolia mreži | – |
+| `ALCHEMY_API_KEY` | vlastiti Alchemy RPC endpoint | javni Sepolia RPC |
+| `CONTRACT_ADDRESS_FOR_MEASUREMENT` | ugovor za mjernu skriptu | `0x69f5…0D6c` |
 
 ### backend/.env
 
-| Variable           | Opis                           |
-| ------------------ | ------------------------------ |
-| `MONGODB_URI`      | MongoDB connection string      |
-| `SEPOLIA_RPC_URL`  | Alchemy Sepolia RPC URL        |
-| `CONTRACT_ADDRESS` | Deployed smart contract adresa |
-| `PORT`             | Server port (default: 5000)    |
+| Varijabla | Opis | Podrazumijevano |
+| --- | --- | --- |
+| `SEPOLIA_RPC_URL` | RPC endpoint za čitanje stanja ugovora | javni Sepolia RPC |
+| `CONTRACT_ADDRESS` | adresa deployanog ugovora | `0x69f5…0D6c` |
+| `MONGODB_URI` | MongoDB baza (opcionalno) | `mongodb://localhost:27017/football-transfers` |
+| `PORT` | port servera | `5000` |
 
 ---
 

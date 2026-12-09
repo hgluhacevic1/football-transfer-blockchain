@@ -11,10 +11,15 @@ const CONTRACT_ABI = [
   "event TransferCompleted(uint256 indexed transferId, uint256 totalPaid, uint256 clubReceived, uint256 agentReceived, uint256 playerReceived)",
 ];
 
-// Provider i Contract instanca
-const provider = new ethers.JsonRpcProvider(process.env.SEPOLIA_RPC_URL);
+// Podrazumijevane vrijednosti: sistem radi bez ikakve konfiguracije (bez .env fajla).
+// Javni Sepolia RPC endpoint ne zahtijeva API ključ; adresa je javni ugovor sa Sepolia mreže.
+const DEFAULT_RPC_URL = "https://ethereum-sepolia-rpc.publicnode.com";
+const DEFAULT_CONTRACT_ADDRESS = "0x69f5a9858D258567a47Bbbd9eD41818b93970D6c";
+
+// Provider i Contract instanca (.env vrijednosti, ako postoje, imaju prednost)
+const provider = new ethers.JsonRpcProvider(process.env.SEPOLIA_RPC_URL || DEFAULT_RPC_URL);
 const contract = new ethers.Contract(
-  process.env.CONTRACT_ADDRESS,
+  process.env.CONTRACT_ADDRESS || DEFAULT_CONTRACT_ADDRESS,
   CONTRACT_ABI,
   provider
 );

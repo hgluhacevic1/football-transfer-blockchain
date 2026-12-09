@@ -9,13 +9,19 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// MongoDB connection
+// MongoDB connection (opcionalno): čitanje transfera ide direktno sa blockchaina,
+// MongoDB se koristi samo za /api/transfers/sync. Bez baze API i dalje radi.
+mongoose.set("bufferCommands", false);
 mongoose
   .connect(
     process.env.MONGODB_URI || "mongodb://localhost:27017/football-transfers"
   )
   .then(() => console.log("✅ MongoDB connected"))
-  .catch((err) => console.error("❌ MongoDB connection error:", err));
+  .catch((err) =>
+    console.warn(
+      "⚠️  MongoDB nije dostupan (" + err.message + ") - API radi, podaci se čitaju direktno sa blockchaina; /sync nije dostupan."
+    )
+  );
 
 // Routes
 app.get("/", (req, res) => {
